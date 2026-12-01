@@ -1,0 +1,14 @@
+{
+  "masterKey": "Zk3pQ9vT1xW7yB5nC2mH8dR4sF6gJ0aL+/EuIoPqTyU=",
+  "legacyKey": "rtkxoczd",
+  "saltHex": "000102030405060708090a0b0c0d0e0f",
+  "encKeyHex": "536ee5ee5ffaa856d9dabae37d5215a191b4e9a058afbded294fff6c581a30d6",
+  "macKeyHex": "23f1da2224a4b5ae1af1a18a385982c78cf9de2adc9b713d1a23424b569e1e72",
+  "plainSha256": "044818450f0e62a26b08a573a1b759ddb3928dab94d38106bdb87f126f2f30c2",
+  "plainLength": 150000,
+  "chunkSize": 65536,
+  "v2File": "sample_v2.enc",
+  "legacyFile": "sample_legacy.enc",
+  "originalName": "sample.mp4",
+  "productId": "100"
+}

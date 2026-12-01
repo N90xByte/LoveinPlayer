@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lavin24Player", "Lavin24Player\Lavin24Player.csproj", "{7F7C1D9D-0CCC-4A98-8CDB-894FD78DB95B}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LavinEncrypter", "LavinTools\LavinEncrypter\LavinEncrypter.csproj", "{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A01}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LavinDecrypter", "LavinTools\LavinDecrypter\LavinDecrypter.csproj", "{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A02}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7F7C1D9D-0CCC-4A98-8CDB-894FD78DB95B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F7C1D9D-0CCC-4A98-8CDB-894FD78DB95B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F7C1D9D-0CCC-4A98-8CDB-894FD78DB95B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F7C1D9D-0CCC-4A98-8CDB-894FD78DB95B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2B6F0C11-5E1A-4C55-9C0E-1A7D3E4F5A02}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

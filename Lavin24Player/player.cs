@@ -20,10 +20,10 @@ using LibVLCSharp.Shared;
 using LibVLCSharp.WinForms;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using LavinCrypt;
+using player.Auth;
 using player.Modula;
 using player.Properties;
-using player.Repository;
-using player.Service;
 
 namespace player
 {
@@ -221,10 +221,12 @@ namespace player
 			NativeMethods.BoxedAppSDK_Init();
 			this.InitializeComponent();
 			this.pictureBoxLoadingGIF.Visible = true;
-			this.key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\" + Program.AppName);
 			this.labelVersion.ForeColor = Color.Gray;
 			this.labelVersion.Text = "v " + this.Version_lable_txt();
 			this.CultureSetter();
+			Program.IsEnglishUi = this.isEnglish;
+			Program.UiContext = SynchronizationContext.Current;
+			AuthService.SessionLost += this.OnSessionLost;
 			bool flag = Program.check_enviroment();
 			if (flag)
 			{
@@ -261,7 +263,6 @@ namespace player
 						{
 							this._mp.Pause();
 						}
-						Program.KeyString = "";
 						this.play_video_file(Program.associatefile);
 					}
 				}
@@ -320,7 +321,6 @@ namespace player
 					{
 						this._mp.Pause();
 					}
-					Program.KeyString = "";
 					this.play_video_file(text);
 					break;
 				}
@@ -371,155 +371,61 @@ namespace player
 			}
 		}
 
-		// Token: 0x0600007D RID: 125 RVA: 0x00009620 File Offset: 0x00007820
-		public void show_loginForm(string baseURL)
+		public bool EnsureLogin()
 		{
 			this.pictureBoxLoadingGIF.Visible = false;
-			try
+			if (AuthService.IsLoggedIn) { return true; }
+			string saved = AuthService.LoadSavedLicense();
+			if (saved.Length > 0)
 			{
-				this.settings = this.SMSService.GetSettings(baseURL);
+				Cursor.Current = Cursors.WaitCursor;
+				AuthResult r = AuthService.Login(saved);
+				Cursor.Current = Cursors.Default;
+				if (r.Success) { return true; }
+				MessageBox.Show(LicenseLoginForm.Describe(r));
 			}
-			catch
+			using (LicenseLoginForm form = new LicenseLoginForm(this.isEnglish))
 			{
-				this.settings = new SettingServer
-				{
-					Method = 0
-				};
-			}
-			bool flag = this.settings.Method == 1;
-			if (flag)
-			{
-				this.pictureBoxLoadingGIF.Visible = false;
-				LoginBySMS loginBySMS = new LoginBySMS(this);
-				loginBySMS.ShowDialog();
-			}
-			else
-			{
-				this.pictureBoxLoadingGIF.Visible = false;
-				LoginByUsername loginByUsername = new LoginByUsername(this);
-				loginByUsername.ShowDialog();
+				return form.ShowDialog(this) == DialogResult.OK && AuthService.IsLoggedIn;
 			}
 		}
 
-		// Token: 0x0600007E RID: 126 RVA: 0x000096C8 File Offset: 0x000078C8
 		public void play_video_file(string pathfile)
 		{
 			Program.water = null;
-			Program.Key = null;
-			Program.PathFile = pathfile;
-			string text = "(@--@)";
-			string text2 = Program.ReadLastLine(Program.PathFile);
-			this.info = Regex.Split(text2, text);
-			this.key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\" + Program.AppName);
-			if (this.key == null)
+			try
 			{
-				this.show_loginForm(Cipher.Decrypt(this.info[2], Program.stringForHash));
-				if (Program.Key != null && Program.PathFile != "")
+				EncKind kind = LavinEnc.Detect(pathfile);
+				if (kind != EncKind.V2)
 				{
-					if (Program.elfo != "on")
-					{
-						RegistryKey registryKey = Registry.CurrentUser.CreateSubKey("SOFTWARE\\Users-" + Program.AppName);
-						Program.SkuProduct = Cipher.Decrypt(this.info[6], Program.stringForHash);
-						registryKey.SetValue(Cipher.Encrypt(Program.SkuProduct, Program.passEncr), Cipher.Encrypt(Program.KeyString, Program.passEncr));
-						registryKey.SetValue(Cipher.Encrypt(Program.SkuProduct + "|-|su", Program.passEncr), Cipher.Encrypt(Program.water, Program.passEncr));
-						registryKey.Close();
-					}
-					Program.SkuProduct = "";
-					Program.KeyString = "";
-					this.PlayEncryptedVideo(Program.PathFile);
+					MessageBox.Show(this.isEnglish
+						? "This .enc file uses the old format. Convert it with LavinDecrypter and encrypt it again with LavinEncrypter."
+						: "این فایل .enc با فرمت قدیمی است. آن را با LavinDecrypter باز کنید و دوباره با LavinEncrypter رمز کنید.");
 					return;
 				}
+				if (!this.EnsureLogin()) { return; }
+				string productId;
+				using (FileStream fs = new FileStream(pathfile, FileMode.Open, FileAccess.Read, FileShare.Read))
+				{
+					productId = LavinEnc.ReadHeader(fs).ProductId;
+				}
+				string key = AuthService.GetVideoKey(productId);
+				if (key == null)
+				{
+					MessageBox.Show(this.isEnglish ? "The server did not deliver the video key for this license." : "سرور کلید ویدیو را برای این لایسنس ارسال نکرد.");
+					return;
+				}
+				LavinEncReader.Open(pathfile, key);   // verifies the key before anything is played
+				Program.water = AuthService.GetWatermarkJson();
+				this.PlayEncryptedVideo(pathfile, key);
 			}
-			else
+			catch (LavinKeyException)
 			{
-				Program.base_url = Cipher.Decrypt(this.info[2], Program.stringForHash);
-				RegistryKey registryKey2 = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Users-" + Program.AppName, true);
-				if (registryKey2 != null)
-				{
-					string text3 = Cipher.Encrypt(Cipher.Decrypt(this.info[6], Program.stringForHash) + "|-|su", Program.passEncr);
-					if (registryKey2.GetValue(text3) != null)
-					{
-						Program.water = Cipher.Decrypt(Convert.ToString(registryKey2.GetValue(text3)), Program.passEncr);
-						string text4 = Cipher.Encrypt(Cipher.Decrypt(this.info[6], Program.stringForHash), Program.passEncr);
-						if (registryKey2.GetValue(text4) != null)
-						{
-							string text5 = Convert.ToString(registryKey2.GetValue(text4));
-							if (text5 != "")
-							{
-								Program.KeyString = Cipher.Decrypt(text5, Program.passEncr);
-								Program.Key = Encoding.Unicode.GetBytes(Program.KeyString);
-							}
-							else
-							{
-								Program.KeyString = "";
-							}
-						}
-						else
-						{
-							Program.KeyString = "";
-						}
-					}
-					registryKey2.Close();
-				}
-				else
-				{
-					Program.KeyString = "";
-				}
-				if (Program.KeyString == "")
-				{
-					Program.base_url = Cipher.Decrypt(this.info[2], Program.stringForHash);
-					ActivateService activateService = new ActivateService(new WpWebServiceRepository(Cipher.Decrypt(this.info[2], Program.stringForHash), "", Program.base_url));
-					string text6 = Cipher.Decrypt(this.key.GetValue("token").ToString(), Program.passEncr);
-					Program.version = new Version(FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).ProductVersion);
-					ApiResponse apiResponse = activateService.CheckOrder(Cipher.Decrypt(this.info[6], Program.stringForHash), Program.getMotherBoardID(), text6, Program.version);
-					if (apiResponse.statusCode == "200")
-					{
-						Program.Key = Encoding.Unicode.GetBytes(apiResponse.statusText);
-						Program.KeyString = apiResponse.statusText;
-						if (Program.KeyString != null)
-						{
-							RegistryKey registryKey3 = Registry.CurrentUser.CreateSubKey("SOFTWARE\\Users-" + Program.AppName);
-							Program.SkuProduct = Cipher.Decrypt(this.info[6], Program.stringForHash);
-							if (apiResponse.elfo != "on")
-							{
-								registryKey3.SetValue(Cipher.Encrypt(Program.SkuProduct, Program.passEncr), Cipher.Encrypt(apiResponse.statusText, Program.passEncr));
-							}
-							if (apiResponse.su != null)
-							{
-								Program.water = Program.convert_Subtitle_to_string(apiResponse.su);
-								registryKey3.SetValue(Cipher.Encrypt(Program.SkuProduct + "|-|su", Program.passEncr), Cipher.Encrypt(Program.convert_Subtitle_to_string(apiResponse.su), Program.passEncr));
-							}
-							registryKey3.Close();
-							Program.SkuProduct = "";
-							Program.KeyString = "";
-							this.PlayEncryptedVideo(Program.PathFile);
-							return;
-						}
-					}
-					else
-					{
-						if (!(apiResponse.statusCode == "98"))
-						{
-							apiResponse.statusCode == "97";
-							this.PlayEncryptedVideo(Program.PathFile);
-							return;
-						}
-						if (MessageBox.Show(this.rm.GetString("download_last_version", this.ci), this.rm.GetString("downlod_btn", this.ci), MessageBoxButtons.YesNo, MessageBoxIcon.Asterisk) == DialogResult.Yes)
-						{
-							Process.Start(apiResponse.statusText);
-							return;
-						}
-					}
-				}
-				else
-				{
-					if (Cipher.Decrypt(Convert.ToString(this.key.GetValue("hardwareId")), Program.passEncr) == Program.getMotherBoardID())
-					{
-						this.PlayEncryptedVideo(Program.PathFile);
-						return;
-					}
-					MessageBox.Show(this.rm.GetString("message_107error", this.ci));
-				}
+				MessageBox.Show(this.isEnglish ? "This video was not encrypted for your license/key." : "این ویدیو با کلید مربوط به لایسنس شما رمز نشده است.");
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message);
 			}
 		}
 
@@ -541,7 +447,6 @@ namespace player
 				bool flag3 = Path.GetExtension(this.openFileDialog1.FileName) == ".enc";
 				if (flag3)
 				{
-					Program.KeyString = "";
 					this.play_video_file(this.openFileDialog1.FileName);
 				}
 				else
@@ -564,12 +469,11 @@ namespace player
 			this.isPlaying = true;
 		}
 
-		// Token: 0x06000081 RID: 129 RVA: 0x00009D20 File Offset: 0x00007F20
-		public void PlayEncryptedVideo(string path)
+		public void PlayEncryptedVideo(string path, string masterKey)
 		{
 			try
 			{
-				using (new SafeFileHandle(NativeMethods.BoxedAppSDK_CreateVirtualFileBasedOnIStream("1.avi", NativeMethods.EFileAccess.GenericWrite, NativeMethods.EFileShare.Read, IntPtr.Zero, NativeMethods.ECreationDisposition.New, NativeMethods.EFileAttributes.Normal, IntPtr.Zero, new VirtualFileStream(path)), true))
+				using (new SafeFileHandle(NativeMethods.BoxedAppSDK_CreateVirtualFileBasedOnIStream("1.avi", NativeMethods.EFileAccess.GenericWrite, NativeMethods.EFileShare.Read, IntPtr.Zero, NativeMethods.ECreationDisposition.New, NativeMethods.EFileAttributes.Normal, IntPtr.Zero, new VirtualFileStream(path, masterKey)), true))
 				{
 				}
 				this.PlayViaVLC(this.isPlaying, "1.avi");
@@ -578,6 +482,24 @@ namespace player
 			{
 				MessageBox.Show(ex.Message);
 			}
+		}
+
+		/// <summary>Server ended the session (ban / expire / kick / timeout): stop playing and close.</summary>
+		private void OnSessionLost(string reason)
+		{
+			Program.PostToUi(delegate
+			{
+				try { this._mp.Stop(); } catch { }
+				this.isPlaying = false;
+				MessageBox.Show(DarkAuthClient.Friendly(reason, this.isEnglish), this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				Application.Exit();
+			});
+		}
+
+		public void StopPlaybackForLogout()
+		{
+			try { this._mp.Stop(); } catch { }
+			this.isPlaying = false;
 		}
 
 		// Token: 0x06000082 RID: 130 RVA: 0x000023F3 File Offset: 0x000005F3
@@ -663,33 +585,16 @@ namespace player
 			this.show_account_info_on_player();
 		}
 
-		// Token: 0x06000085 RID: 133 RVA: 0x0000A150 File Offset: 0x00008350
 		public void show_account_info_on_player()
 		{
-			this.key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\" + Program.AppName);
-			bool flag = this.key != null;
-			if (flag)
+			if (AuthService.IsLoggedIn)
 			{
 				this.panelAccInfBack.Visible = true;
-				bool flag2 = this.key.GetValue("username") != null;
-				if (flag2)
-				{
-					this.textBoxUserName.Text = Convert.ToString(this.key.GetValue("username"));
-				}
-				bool flag3 = this.key.GetValue("phone_number") != null;
-				if (flag3)
-				{
-					this.textBoxUserName.Text = Convert.ToString(this.key.GetValue("phone_number"));
-				}
-				bool flag4 = this.key.GetValue("server") != null;
-				if (flag4)
-				{
-					this.textBoxServerName.Text = Convert.ToString(this.key.GetValue("server"));
-				}
-				else
-				{
-					this.textBoxServerName.Text = "-";
-				}
+				this.textBoxUserName.Text = AuthService.MaskedLicense;
+				AuthResult r = AuthService.Info;
+				this.textBoxServerName.Text = (r != null && r.ExpireDate.HasValue)
+					? r.ExpireDate.Value.LocalDateTime.ToString("yyyy/MM/dd")
+					: (this.isEnglish ? "Lifetime" : "همیشگی");
 			}
 			else
 			{
@@ -1345,12 +1250,6 @@ namespace player
 		// Token: 0x04000064 RID: 100
 		private global::System.Windows.Forms.Timer t_w;
 
-		// Token: 0x04000065 RID: 101
-		public RegistryKey key;
-
-		// Token: 0x04000066 RID: 102
-		public string[] info;
-
 		// Token: 0x04000067 RID: 103
 		private const uint WDA_NONE = 0U;
 
@@ -1386,15 +1285,6 @@ namespace player
 
 		// Token: 0x04000072 RID: 114
 		public Point formLoc;
-
-		// Token: 0x04000073 RID: 115
-		public SMSService SMSService = new SMSService();
-
-		// Token: 0x04000074 RID: 116
-		public SettingServer settings;
-
-		// Token: 0x04000075 RID: 117
-		public SMScodeActivation activeCodeSMS;
 
 		// Token: 0x04000076 RID: 118
 		public static Assembly a = Assembly.Load(Program.AppName);

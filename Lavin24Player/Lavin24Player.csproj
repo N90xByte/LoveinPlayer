@@ -8,6 +8,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>player</RootNamespace>
     <AssemblyName>Lavin24Player</AssemblyName>
+    <LangVersion>8.0</LangVersion>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <ApplicationIcon>Lavin24Player.ico</ApplicationIcon>
@@ -35,39 +36,43 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="BoxedAppSDK.Managed">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\BoxedAppSDK.Managed.dll</HintPath>
+      <HintPath>..\libs\BoxedAppSDK.Managed.dll</HintPath>
     </Reference>
     <Reference Include="DevComponents.DotNetBar2">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\DevComponents.DotNetBar2.dll</HintPath>
-    </Reference>
-    <Reference Include="DeviceId">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\DeviceId.dll</HintPath>
+      <HintPath>..\libs\DevComponents.DotNetBar2.dll</HintPath>
     </Reference>
     <Reference Include="LibVLCSharp">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\LibVLCSharp.dll</HintPath>
+      <HintPath>..\libs\LibVLCSharp.dll</HintPath>
     </Reference>
     <Reference Include="LibVLCSharp.WinForms">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\LibVLCSharp.WinForms.dll</HintPath>
+      <HintPath>..\libs\LibVLCSharp.WinForms.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\Newtonsoft.Json.dll</HintPath>
+      <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
     </Reference>
     <Reference Include="NodaTime">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Lavin24\Lavin24Player\Lavin24Player\Lavin24Player\NodaTime.dll</HintPath>
+      <HintPath>..\libs\NodaTime.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
     <AppDesigner Include="Properties\" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="-Module-.cs" />
+    <Compile Include="Auth\AuthConfig.cs" />
+    <Compile Include="Auth\AuthService.cs" />
+    <Compile Include="Auth\DarkAuthClient.cs" />
+    <Compile Include="Auth\LicenseLoginForm.cs" />
+    <!-- shared .enc v2 format (same sources the Encrypter/Decrypter use) -->
+    <Compile Include="..\LavinCrypt\LavinEnc.cs"><Link>LavinCrypt\LavinEnc.cs</Link></Compile>
+    <Compile Include="..\LavinCrypt\LegacyEnc.cs"><Link>LavinCrypt\LegacyEnc.cs</Link></Compile>
     <Compile Include="Cache.cs" />
-    <Compile Include="Cipher.cs" />
     <Compile Include="DecryptedChunk.cs" />
     <Compile Include="frm_logout.cs">
       <SubType>Form</SubType>
@@ -77,38 +82,8 @@
     </Compile>
     <Compile Include="Lang\langres.cs" />
     <Compile Include="Logger.cs" />
-    <Compile Include="login.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="login.Designer.cs">
-      <DependentUpon>login.cs</DependentUpon>
-    </Compile>
-    <Compile Include="login2.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="login2.Designer.cs">
-      <DependentUpon>login2.cs</DependentUpon>
-    </Compile>
-    <Compile Include="LoginBySMS.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="LoginBySMS.Designer.cs">
-      <DependentUpon>LoginBySMS.cs</DependentUpon>
-    </Compile>
-    <Compile Include="LoginByUsername.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="LoginByUsername.Designer.cs">
-      <DependentUpon>LoginByUsername.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Modula\ApiResponse.cs" />
-    <Compile Include="Modula\dataValidate.cs" />
     <Compile Include="Modula\PublicVariable.cs" />
-    <Compile Include="Modula\SettingServer.cs" />
-    <Compile Include="Modula\SMScodeActivation.cs" />
     <Compile Include="Modula\Subtitle.cs" />
-    <Compile Include="Modula\tokenResponse.cs" />
-    <Compile Include="Modula\ValidateToken.cs" />
     <Compile Include="player.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -130,10 +105,6 @@
       <AutoGen>True</AutoGen>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="Repository\IRepository.cs" />
-    <Compile Include="Repository\WpWebServiceRepository.cs" />
-    <Compile Include="Service\ActivateService.cs" />
-    <Compile Include="Service\SMSService.cs" />
     <Compile Include="Settingsfrm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -145,10 +116,6 @@
   <ItemGroup>
     <EmbeddedResource Include="frm_logout.resources" />
     <EmbeddedResource Include="Lang\langres.resources" />
-    <EmbeddedResource Include="login.resources" />
-    <EmbeddedResource Include="login2.resources" />
-    <EmbeddedResource Include="LoginBySMS.resources" />
-    <EmbeddedResource Include="LoginByUsername.resources" />
     <EmbeddedResource Include="player.resources" />
     <EmbeddedResource Include="PlaylistForm.resources" />
     <EmbeddedResource Include="Properties\Resources.resources" />

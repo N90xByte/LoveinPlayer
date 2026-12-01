@@ -1,4 +1,5 @@
 ﻿using System;
+using player.Auth;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
@@ -17,20 +18,13 @@ namespace player
 			this.InitializeComponent();
 		}
 
-		// Token: 0x06000030 RID: 48 RVA: 0x000039D8 File Offset: 0x00001BD8
 		private void btn_logout_Click(object sender, EventArgs e)
 		{
+			this._player.StopPlaybackForLogout();
 			this._player.panelAccInfBack.Visible = false;
-			bool flag = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Users-" + Program.AppName, true) != null;
-			if (flag)
-			{
-				Registry.CurrentUser.DeleteSubKey("SOFTWARE\\Users-" + Program.AppName);
-			}
-			Registry.CurrentUser.DeleteSubKey("SOFTWARE\\" + Program.AppName);
-			Program.Key = null;
-			Program.SkuProduct = "";
-			Program.KeyString = "";
-			Program.PathFile = "";
+			AuthService.ForgetLicense();
+			AuthService.Logout();
+			Program.water = null;
 			base.Close();
 		}
 
@@ -56,11 +50,9 @@ namespace player
 				this.lbl_logout.RightToLeft = RightToLeft.Yes;
 				this.lbl_logout.Font = new Font(Program.pfc.Families[0], 12f);
 			}
-			RegistryKey registryKey = Registry.CurrentUser.OpenSubKey("SOFTWARE\\" + Program.AppName);
-			bool flag = registryKey != null;
-			if (flag)
+			if (AuthService.IsLoggedIn)
 			{
-				this.lbl_logout.Text = this._player.rm.GetString("logout_lbllogouttext1", this._player.ci) + Convert.ToString(registryKey.GetValue("username")) + this._player.rm.GetString("logout_lbllogouttext2", this._player.ci);
+				this.lbl_logout.Text = this._player.rm.GetString("logout_lbllogouttext1", this._player.ci) + AuthService.MaskedLicense + this._player.rm.GetString("logout_lbllogouttext2", this._player.ci);
 			}
 			else
 			{

@@ -1,0 +1,16 @@
+# ===== فقط همین فایل را یک‌بار پر کنید؛ build.bat مقدارها را در پلیر، Encrypter و Decrypter می‌گذارد =====
+# (خطوطی که با # شروع می‌شوند نادیده گرفته می‌شوند؛ بدون گیومه و بدون فاصله‌ی اضافی بنویسید)
+
+# آدرس Worker شما (همان آدرس پنل، بدون / آخر)
+BASE_URL=https://dark-keyauth.YOUR-SUBDOMAIN.workers.dev
+
+# پنل ← اپلیکیشن‌ها ← App شما:  App ID و App Secret
+APP_ID=PASTE_APP_ID
+APP_SECRET=PASTE_APP_SECRET
+
+# پنل ← تنظیمات ← کلید عمومی (Base64)
+PUBLIC_KEY=PASTE_PUBLIC_KEY_BASE64
+
+# نام متغیرهایی که در پنل (Vars) می‌سازید (معمولاً تغییرشان ندهید)
+KEY_VAR=video_key
+WATERMARK_VAR=watermark

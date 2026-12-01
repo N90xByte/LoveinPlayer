@@ -9,12 +9,13 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
-using DeviceId;
 using LibVLCSharp.Shared;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using NodaTime;
+using player.Auth;
 using player.Modula;
 using player.Properties;
 
@@ -32,27 +33,6 @@ namespace player
 		{
 			string text = JsonConvert.SerializeObject(su);
 			return text.ToString();
-		}
-
-		// Token: 0x060000DB RID: 219 RVA: 0x000105D8 File Offset: 0x0000E7D8
-		public static bool CheckForInternetConnection()
-		{
-			bool flag;
-			try
-			{
-				using (WebClient webClient = new WebClient())
-				{
-					using (webClient.OpenRead("http://google.com/generate_204"))
-					{
-						flag = true;
-					}
-				}
-			}
-			catch
-			{
-				flag = false;
-			}
-			return flag;
 		}
 
 		// Token: 0x060000DC RID: 220 RVA: 0x00010644 File Offset: 0x0000E844
@@ -279,153 +259,6 @@ namespace player
 			}
 		}
 
-		// Token: 0x060000DF RID: 223 RVA: 0x00010BDC File Offset: 0x0000EDDC
-		public static byte[] Encrypt(byte[] input, int size)
-		{
-			TripleDESCryptoServiceProvider tripleDESCryptoServiceProvider = new TripleDESCryptoServiceProvider();
-			byte[] array;
-			using (MemoryStream memoryStream = new MemoryStream())
-			{
-				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, tripleDESCryptoServiceProvider.CreateEncryptor(Program.Key, Program.IV), CryptoStreamMode.Write))
-				{
-					cryptoStream.Write(input, 0, size);
-					cryptoStream.FlushFinalBlock();
-					array = new byte[memoryStream.Length];
-					memoryStream.Position = 0L;
-					memoryStream.Read(array, 0, array.Length);
-				}
-			}
-			return array;
-		}
-
-		// Token: 0x060000E0 RID: 224 RVA: 0x00010C84 File Offset: 0x0000EE84
-		public static byte[] Decrypt(byte[] input, int size)
-		{
-			byte[] array = new byte[size];
-			TripleDESCryptoServiceProvider tripleDESCryptoServiceProvider = new TripleDESCryptoServiceProvider();
-			using (MemoryStream memoryStream = new MemoryStream(input))
-			{
-				using (CryptoStream cryptoStream = new CryptoStream(memoryStream, tripleDESCryptoServiceProvider.CreateDecryptor(Program.Key, Program.IV), CryptoStreamMode.Read))
-				{
-					cryptoStream.Read(array, 0, size);
-				}
-			}
-			return array;
-		}
-
-		// Token: 0x060000E1 RID: 225 RVA: 0x00010D0C File Offset: 0x0000EF0C
-		public static bool NotMotherboard(string motherboardID)
-		{
-			return motherboardID == null || motherboardID == "" || motherboardID == "To be filled by O.E.M." || motherboardID == " " || motherboardID == "  " || motherboardID == "N/A" || motherboardID == "n/a" || motherboardID == "Default string" || motherboardID == "default string" || motherboardID == "NA" || motherboardID == "onboard number type2" || motherboardID == " onboard number type1";
-		}
-
-		// Token: 0x060000E2 RID: 226 RVA: 0x00010DC4 File Offset: 0x0000EFC4
-		public static string getMotherBoardID()
-		{
-			string text = "";
-			try
-			{
-				ManagementObjectSearcher managementObjectSearcher = new ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BaseBoard");
-				ManagementObjectCollection managementObjectCollection = managementObjectSearcher.Get();
-				foreach (ManagementBaseObject managementBaseObject in managementObjectCollection)
-				{
-					ManagementObject managementObject = (ManagementObject)managementBaseObject;
-					text = managementObject["SerialNumber"].ToString();
-				}
-			}
-			catch (Exception ex)
-			{
-				text = new DeviceIdBuilder().AddMotherboardSerialNumber().ToString();
-			}
-			bool flag = Program.NotMotherboard(text);
-			if (flag)
-			{
-				text = new DeviceIdBuilder().AddMotherboardSerialNumber().ToString();
-				bool flag2 = Program.NotMotherboard(text);
-				if (flag2)
-				{
-					text = new DeviceIdBuilder().AddProcessorId().ToString();
-					bool flag3 = Program.NotMotherboard(text);
-					if (flag3)
-					{
-						text = new DeviceIdBuilder().AddSystemDriveSerialNumber().ToString();
-						bool flag4 = Program.NotMotherboard(text);
-						if (flag4)
-						{
-							text = new DeviceIdBuilder().AddUserName().ToString() + new DeviceIdBuilder().AddMachineName().ToString();
-							bool flag5 = Program.NotMotherboard(text);
-							if (flag5)
-							{
-								text = "No Detect System ID";
-							}
-							else
-							{
-								text = "Username+MachineName:" + text;
-							}
-						}
-						else
-						{
-							text = "DriveSerial:" + text;
-						}
-					}
-					else
-					{
-						text = "cpu_id:" + text;
-					}
-				}
-			}
-			return text;
-		}
-
-		// Token: 0x060000E3 RID: 227 RVA: 0x00010F40 File Offset: 0x0000F140
-		public static string getHardDiskID()
-		{
-			ManagementObject managementObject = new ManagementObject("win32_logicaldisk.deviceid=\"c:\"");
-			managementObject.Get();
-			return managementObject["VolumeSerialNumber"].ToString();
-		}
-
-		// Token: 0x060000E4 RID: 228 RVA: 0x00010F78 File Offset: 0x0000F178
-		public static string ReadLastLine(string path)
-		{
-			string text = Program.ReadLastLine(path, Encoding.ASCII, "\n");
-			bool flag = text.Contains("@--@");
-			string text2;
-			if (flag)
-			{
-				text2 = text;
-			}
-			else
-			{
-				text2 = Program.ReadLastLine(path, Encoding.ASCII, "IN");
-			}
-			return text2;
-		}
-
-		// Token: 0x060000E5 RID: 229 RVA: 0x00010FC0 File Offset: 0x0000F1C0
-		public static string ReadLastLine(string path, Encoding encoding, string newline)
-		{
-			int byteCount = encoding.GetByteCount(newline);
-			byte[] array = encoding.GetBytes(newline);
-			using (FileStream fileStream = new FileStream(path, FileMode.Open, FileAccess.Read))
-			{
-				long num = fileStream.Length / (long)byteCount;
-				for (long num2 = (long)byteCount; num2 < num; num2 += (long)byteCount)
-				{
-					fileStream.Seek(-num2, SeekOrigin.End);
-					fileStream.Read(array, 0, array.Length);
-					bool flag = encoding.GetString(array) == newline;
-					if (flag)
-					{
-						array = new byte[fileStream.Length - fileStream.Position];
-						fileStream.Read(array, 0, array.Length);
-						return encoding.GetString(array);
-					}
-				}
-			}
-			return null;
-		}
-
 		// Token: 0x060000E6 RID: 230 RVA: 0x00011088 File Offset: 0x0000F288
 		public static bool IsNullOrEmpty(this Array array)
 		{
@@ -443,8 +276,8 @@ namespace player
 				string[] array = new string[]
 				{
 					"scnrec", "scnrecportable", "action_svc", "camrecorder", "aiseesoft screen recorder", "allcapture", "anymp4 screen recorder", "apowersoft screen recorder pro 2", "screen recorder 6", "fonepaw screen recorder",
-					"smm_hypercam_business", "smartscreen", "obs64", "obs32", "ocam", "screenrecorder", "screen_recorder", "screen-recorder", "Screenpresso", "screenpresso",
-					"screen.pressoportable", "snagit32", "snagit64", "anydesk", "teamViewer", "teamviewer_service", "bdcam", "iscrrec", "discord", "apeaksoft screen recorder"
+					"smm_hypercam_business", "smartscreen", "obs64", "obs32", "ocam", "screenrecorder", "screen_recorder", "screen-recorder", "screenpresso",
+					"screen.pressoportable", "snagit32", "snagit64", "anydesk", "teamviewer", "teamviewer_service", "bdcam", "iscrrec", "discord", "apeaksoft screen recorder"
 				};
 				foreach (Process process in processes)
 				{
@@ -467,7 +300,7 @@ namespace player
 									{
 										process2.Kill();
 										process2.Dispose();
-										bool flag4 = text3 == "action_svc" || text3 == "scnrec" || text3 == "ScnRecPortable" || text3 == "apeaksoft screen recorder";
+										bool flag4 = text3 == "action_svc" || text3 == "scnrec" || text3 == "scnrecportable" || text3 == "apeaksoft screen recorder";
 										if (flag4)
 										{
 											return 2;
@@ -475,7 +308,7 @@ namespace player
 									}
 									catch
 									{
-										bool flag5 = text3 == "action_svc" || text3 == "scnrec" || text3 == "ScnRecPortable" || text3 == "apeaksoft screen recorder";
+										bool flag5 = text3 == "action_svc" || text3 == "scnrec" || text3 == "scnrecportable" || text3 == "apeaksoft screen recorder";
 										if (flag5)
 										{
 											return 2;
@@ -515,7 +348,7 @@ namespace player
 			}
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(false);
-			ServicePointManager.SecurityProtocol = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls12;
+			try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; } catch { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
 			DateTimeZone dateTimeZone = DateTimeZoneProviders.Tzdb["Universal"];
 			try
 			{
@@ -586,58 +419,34 @@ namespace player
 			return false;
 		}
 
-		// Token: 0x060000EA RID: 234 RVA: 0x000116DC File Offset: 0x0000F8DC
-		public static void set_account_info(string activecode, string hardwareid, string elfo, string su, string token, bool bySMS = false)
+
+		/// <summary>true when the UI language is English (set by the player form).</summary>
+		public static bool IsEnglishUi;
+
+		/// <summary>UI-thread context, captured by the player form. Lets background threads show messages safely.</summary>
+		public static SynchronizationContext UiContext;
+
+		public static void PostToUi(Action a)
 		{
-			RegistryKey registryKey = Registry.CurrentUser.OpenSubKey("SOFTWARE\\" + Program.AppName);
-			bool flag = registryKey != null;
-			if (flag)
-			{
-				Registry.CurrentUser.DeleteSubKey("SOFTWARE\\" + Program.AppName);
-			}
-			RegistryKey registryKey2 = Registry.CurrentUser.CreateSubKey("SOFTWARE\\" + Program.AppName);
-			string text = Cipher.Encrypt(hardwareid, Program.passEncr);
-			string text2 = Cipher.Encrypt(token, Program.passEncr);
-			bool flag2 = Program.base_url != "" && Program.base_url != null;
-			if (flag2)
-			{
-				registryKey2.SetValue("server", Program.base_url);
-			}
-			registryKey2.SetValue("hardwareId", text);
-			registryKey2.SetValue("token", text2);
-			if (bySMS)
-			{
-				registryKey2.SetValue("phone_number", Program.phone_number);
-			}
-			else
-			{
-				string text3 = Cipher.Encrypt(Program.password, Program.passEncr);
-				registryKey2.SetValue("username", Program.username);
-				registryKey2.SetValue("password", text3);
-			}
-			registryKey2.Close();
-			Program.Key = Encoding.Unicode.GetBytes(activecode);
-			Program.KeyString = activecode;
-			Program.elfo = elfo;
-			Program.water = su;
+			SynchronizationContext c = Program.UiContext;
+			if (c != null) { c.Post(delegate { a(); }, null); } else { a(); }
 		}
 
-		// Token: 0x060000EB RID: 235 RVA: 0x00011824 File Offset: 0x0000FA24
-		public static string GetIPAddress()
+		private static int _violationShown;
+
+		/// <summary>Called (from any thread) when screen-recorder / remote-desktop software was detected.</summary>
+		public static void ReportProtectionViolation(int code)
 		{
-			string text = "";
-			WebRequest webRequest = WebRequest.Create("http://checkip.dyndns.org/");
-			using (WebResponse response = webRequest.GetResponse())
+			if (Interlocked.Exchange(ref _violationShown, 1) == 1) { return; }
+			Program.PostToUi(delegate
 			{
-				using (StreamReader streamReader = new StreamReader(response.GetResponseStream()))
-				{
-					text = streamReader.ReadToEnd();
-				}
-			}
-			int num = text.IndexOf("Address: ") + 9;
-			int num2 = text.LastIndexOf("</body>");
-			text = text.Substring(num, num2 - num);
-			return text;
+				string m;
+				if (code == 2) { m = Program.IsEnglishUi ? "Close screen-recording software and try again." : "نرم افزار های ضبط تصویر را ببندید و مجدد امتحان نمایید."; }
+				else if (code == 3) { m = Program.IsEnglishUi ? "Close remote desktop and try again." : "ریموت دسکتاپ خود را ببندید و مجدد امتحان نمایید."; }
+				else { m = Program.IsEnglishUi ? "Error 340: please report this code to support." : "خطای 340: کد خطا به پشتیبان اعلام شود"; }
+				MessageBox.Show(m);
+				Application.Exit();
+			});
 		}
 
 		// Token: 0x040000DC RID: 220
@@ -652,35 +461,11 @@ namespace player
 		// Token: 0x040000DF RID: 223
 		public static string AppName = "Lavin24Player";
 
-		// Token: 0x040000E0 RID: 224
-		public static string username;
-
-		// Token: 0x040000E1 RID: 225
-		public static string phone_number;
-
 		// Token: 0x040000E2 RID: 226
 		public static Version version;
 
-		// Token: 0x040000E3 RID: 227
-		public static string password;
-
-		// Token: 0x040000E4 RID: 228
-		public static string SkuProduct;
-
-		// Token: 0x040000E5 RID: 229
-		public static string PathFile;
-
-		// Token: 0x040000E6 RID: 230
-		public static string KeyString;
-
-		// Token: 0x040000E7 RID: 231
-		public static string elfo;
-
 		// Token: 0x040000E8 RID: 232
 		public static string water;
-
-		// Token: 0x040000E9 RID: 233
-		public static string base_url;
 
 		// Token: 0x040000EA RID: 234
 		public static int duration_show_s;
@@ -690,24 +475,6 @@ namespace player
 
 		// Token: 0x040000EC RID: 236
 		public static string date_pc;
-
-		// Token: 0x040000ED RID: 237
-		public static string passEncr = "lavin24@" + Program.AppName + "@";
-
-		// Token: 0x040000EE RID: 238
-		public static byte[] Key;
-
-		// Token: 0x040000EF RID: 239
-		public static byte[] IV = new byte[] { 61, 18, 233, 140, 234, 36, 97, 240 };
-
-		// Token: 0x040000F0 RID: 240
-		public static string stringForHash = "Lavin24";
-
-		// Token: 0x040000F1 RID: 241
-		public static string stringForHashPhp = "Lavin24HashData";
-
-		// Token: 0x040000F2 RID: 242
-		public static int ChunkSize = 1048576;
 
 		// Token: 0x040000F3 RID: 243
 		public static string associatefile = "";

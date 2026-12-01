@@ -8,9 +8,9 @@ namespace player
 	internal class VirtualFileStream : IStream
 	{
 		// Token: 0x060000FA RID: 250 RVA: 0x00002671 File Offset: 0x00000871
-		public VirtualFileStream(string encryptedVideoFilePath)
+		public VirtualFileStream(string encryptedVideoFilePath, string masterKey)
 		{
-			this._cache = new Cache(encryptedVideoFilePath);
+			this._cache = new Cache(encryptedVideoFilePath, masterKey);
 		}
 
 		// Token: 0x060000FB RID: 251 RVA: 0x000026A2 File Offset: 0x000008A2
@@ -38,14 +38,14 @@ namespace player
 					int num4 = 0;
 					while (num3 > 0 && this._position < this._cache.Length)
 					{
-						long num5 = this._position / (long)Program.ChunkSize;
+						long num5 = this._position / (long)this._cache.ChunkSize;
 						bool flag3 = -1L == this._currentChunkIndex || this._currentChunkIndex != num5;
 						if (flag3)
 						{
 							this._currentChunkIndex = num5;
 							this._currentChunk = this._cache.GetDecryptedChunk(num5);
 						}
-						int num6 = (int)(this._position - this._currentChunkIndex * (long)Program.ChunkSize);
+						int num6 = (int)(this._position - this._currentChunkIndex * (long)this._cache.ChunkSize);
 						int num7 = (int)(this._cache.GetSourceChunkLength(this._currentChunkIndex) - (long)num6);
 						bool flag4 = num7 < num3;
 						int num8;
@@ -69,7 +69,7 @@ namespace player
 			bool flag5 = IntPtr.Zero != pcbRead;
 			if (flag5)
 			{
-				Marshal.WriteIntPtr(pcbRead, new IntPtr(num));
+				Marshal.WriteInt32(pcbRead, num);
 			}
 		}
 
@@ -102,6 +102,10 @@ namespace player
 				case 2:
 					this._position = this._cache.Length + dlibMove;
 					break;
+				}
+				if (this._position < 0L)
+				{
+					this._position = 0L;
 				}
 			}
 			bool flag2 = IntPtr.Zero != plibNewPosition;
